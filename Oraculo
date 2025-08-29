@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oráculo da Gestão - por Teoria Orgânica da Administração</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f9; }
+        .card { transition: transform 0.3s, box-shadow 0.3s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .card-inner { transform-style: preserve-3d; transition: transform 0.6s; }
+        .flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .card-back { transform: rotateY(180deg); }
+        #email-modal { background-color: rgba(0,0,0,0.6); backdrop-filter: blur(5px); }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Modal de Captura de Email -->
+    <div id="email-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full text-center transform transition-all" style="animation: fadeIn 0.5s ease-out;">
+            <h2 class="text-2xl font-bold text-[#0d3b66]">Bem-vindo ao Oráculo da Gestão</h2>
+            <p class="mt-2 text-gray-600">Insira o seu e-mail para receber um diagnóstico gratuito baseado na Teoria Orgânica da Administração.</p>
+            <form id="email-form" class="mt-6">
+                <input type="email" id="user-email" placeholder="O seu melhor e-mail" class="w-full bg-gray-100 text-gray-800 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#f9a828] focus:outline-none transition" required>
+                <button type="submit" class="mt-4 w-full bg-[#f9a828] text-[#0d3b66] font-bold py-3 px-4 rounded-lg hover:bg-[#fcae1e] transition-transform transform hover:scale-105">Ir ao oráculo</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Formulário invisível para enviar dados para o Google Forms -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;" onload="if(window.submitted) {window.location='about:blank';}"></iframe>
+
+    <div id="app-content" class="hidden">
+        <header class="bg-white shadow-md">
+            <div class="container mx-auto px-4 py-4 text-center">
+                <h1 class="text-4xl font-bold text-[#0d3b66]">Oráculo da Gestão</h1>
+                <p class="text-lg text-gray-600 mt-1">Um sistema de diagnóstico baseado na Teoria Orgânica da Administração</p>
+            </div>
+        </header>
+
+        <main class="container mx-auto p-4 md:p-8">
+            <div id="questionSection" class="mb-6 card bg-white p-6 rounded-lg">
+                <label for="userQuestion" class="block text-xl text-center font-bold text-[#0d3b66] mb-2">Qual é o principal desafio que o seu "organismo" empresarial enfrenta hoje?</label>
+                <textarea id="userQuestion" rows="3" class="w-full bg-gray-50 text-gray-800 p-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#0d3b66] focus:outline-none transition" placeholder="Ex: 'A nossa inovação está parada', 'Estamos a perder clientes', 'O conflito entre equipas está a matar a produtividade'..." required></textarea>
+            </div>
+
+            <div id="cardSection" class="mb-6">
+                <h2 class="text-xl text-center text-[#0d3b66] mb-4">Retire 3 insights para iniciar a conversa</h2>
+                <div id="deck" class="relative w-48 h-64 mx-auto cursor-pointer group">
+                    <div class="absolute inset-0 bg-gray-300 rounded-lg transform group-hover:rotate-3 transition-transform"></div>
+                    <div class="absolute inset-0 bg-gray-400 rounded-lg transform group-hover:-rotate-3 transition-transform"></div>
+                    <div class="card absolute inset-0 bg-[#0d3b66] text-white rounded-lg flex flex-col items-center justify-center p-4 text-center border-4 border-white">
+                        <span class="text-4xl">🔮</span>
+                        <h3 class="font-bold mt-2">Oráculo TOA</h3>
+                        <p class="text-sm mt-2">Clique para retirar</p>
+                    </div>
+                </div>
+                <div id="drawnCards" class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+            </div>
+
+            <div id="actionButton" class="text-center my-8">
+                <button id="getReadingBtn" class="bg-[#f9a828] text-[#0d3b66] font-bold py-4 px-8 rounded-lg text-xl hover:bg-[#fcae1e] transition-transform transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:scale-100" disabled>Gerar Diagnóstico do Oráculo</button>
+            </div>
+            
+            <div id="readingSection" class="hidden card bg-white p-6 md:p-8 rounded-lg">
+                <div id="loading" class="text-center hidden">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#0d3b66]"></div>
+                    <p class="mt-4 text-lg">O Oráculo está a consultar o organismo...</p>
+                </div>
+                <div id="readingResult"></div>
+
+                <!-- AÇÕES PÓS-RESULTADO -->
+                <div id="results-actions" class="mt-6 pt-6 border-t border-gray-200 flex flex-col md:flex-row gap-4 hidden">
+                    <button id="email-results-btn" class="flex-1 bg-[#0d3b66] text-white font-bold py-3 px-4 rounded-lg hover:bg-[#003554] transition">✉️ Enviar para o meu E-mail</button>
+                    <button id="copy-results-btn" class="flex-1 bg-gray-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-700 transition">📋 Copiar Diagnóstico</button>
+                </div>
+                <p id="copy-success-msg" class="text-center text-green-600 font-semibold mt-4 hidden">Diagnóstico copiado para a área de transferência!</p>
+            </div>
+
+            <div class="text-center mt-8">
+                <button id="resetBtn" class="text-gray-500 hover:text-[#0d3b66] font-semibold">Começar de novo</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        window.submitted = false;
+        document.addEventListener('DOMContentLoaded', () => {
+            const emailModal = document.getElementById('email-modal');
+            const emailForm = document.getElementById('email-form');
+            const userEmailInput = document.getElementById('user-email');
+            const appContent = document.getElementById('app-content');
+            let userEmail = '';
+
+            const app = {
+                toaDeck: [ { name: "Administração", type: "Órgão (O Cérebro)", description: "Liderança, estratégia e tomada de decisão." }, { name: "Projetos", type: "Órgão (O 3º Olho)", description: "Visão de futuro, inovação e execução de novas ideias." }, { name: "Comunicação e Marketing", type: "Órgão (A Voz e o Tato)", description: "Como a empresa se expressa e sente o mercado." }, { name: "Financeiro e Contábil", type: "Órgão (O Coração)", description: "O fluxo de recursos que nutre todo o sistema." }, { name: "Suprimentos", type: "Órgão (O Sist. Digestivo)", description: "Como a empresa absorve e processa recursos externos." }, { name: "Recursos Humanos", type: "Órgão (O ADN)", description: "A cultura, os valores e as pessoas que formam o organismo." }, { name: "Jurídico e Fiscal", type: "Órgão (O Sist. Regulador)", description: "As regras e defesas que protegem o organismo." }, { name: "Tecnologia da Informação", type: "Órgão (O Sist. Nervoso)", description: "A infraestrutura que conecta e transmite informação." }, { name: "Rapidez e Agilidade", type: "Sinal Vital", description: "Velocidade de resposta a estímulos internos e externos." }, { name: "Qualidade", type: "Sinal Vital", description: "A saúde e eficácia das entregas e processos." }, { name: "Flexibilidade e Resiliência", type: "Sinal Vital", description: "Capacidade de se adaptar a mudanças e superar crises." }, { name: "Custo", type: "Sinal Vital", description: "A eficiência energética do organismo." }, { name: "Credibilidade e Segurança", type: "Sinal Vital", description: "A confiança que o organismo inspira." }, { name: "Criatividade e Inovação", type: "Sinal Vital", description: "A capacidade de se reinventar e criar o novo." }, { name: "Fidelidade e Empatia", type: "Sinal Vital", description: "A força dos laços com clientes e colaboradores." }, { name: "Sustentabilidade", type: "Sinal Vital", description: "Ética, propósito e impacto a longo prazo." }, ],
+                shuffledDeck: [],
+                drawnCards: [],
+                elements: {
+                    deck: document.getElementById('deck'),
+                    drawnCards: document.getElementById('drawnCards'),
+                    getReadingBtn: document.getElementById('getReadingBtn'),
+                    readingSection: document.getElementById('readingSection'),
+                    readingResult: document.getElementById('readingResult'),
+                    loading: document.getElementById('loading'),
+                    resetBtn: document.getElementById('resetBtn'),
+                    userQuestion: document.getElementById('userQuestion'),
+                    resultsActions: document.getElementById('results-actions'),
+                    emailResultsBtn: document.getElementById('email-results-btn'),
+                    copyResultsBtn: document.getElementById('copy-results-btn'),
+                    copySuccessMsg: document.getElementById('copy-success-msg'),
+                },
+                init() {
+                    this.elements.deck.addEventListener('click', () => this.drawCard());
+                    this.elements.getReadingBtn.addEventListener('click', () => this.getReading());
+                    this.elements.resetBtn.addEventListener('click', () => this.resetApp());
+                    this.elements.emailResultsBtn.addEventListener('click', () => this.sendEmail());
+                    this.elements.copyResultsBtn.addEventListener('click', () => this.copyResults());
+                    this.resetApp();
+                },
+                shuffleDeck() {
+                    this.shuffledDeck = [...this.toaDeck].sort(() => Math.random() - 0.5);
+                },
+                drawCard() {
+                    if (this.drawnCards.length >= 3 || this.shuffledDeck.length === 0) return;
+                    const cardData = this.shuffledDeck.pop();
+                    this.drawnCards.push(cardData);
+                    this.displayDrawnCards();
+                    if (this.drawnCards.length === 3) {
+                        this.elements.deck.classList.add('hidden');
+                        this.elements.getReadingBtn.disabled = false;
+                    }
+                },
+                displayDrawnCards() {
+                    this.elements.drawnCards.innerHTML = '';
+                    const positions = ["O Sintoma (O Quê?)", "O Órgão Afetado (Onde?)", "O Caminho (Como?)"];
+                    this.drawnCards.forEach((card, index) => {
+                        const cardContainer = document.createElement('div');
+                        cardContainer.className = 'card h-64 perspective-1000';
+                        cardContainer.innerHTML = `
+                            <div class="card-inner relative w-full h-full">
+                                <div class="card-front absolute w-full h-full bg-[#0d3b66] text-white rounded-lg flex flex-col items-center justify-center p-4 text-center border-4 border-white">
+                                    <p class="font-bold text-lg">${positions[index]}</p>
+                                </div>
+                                <div class="card-back absolute w-full h-full bg-white rounded-lg p-4 flex flex-col justify-center text-center shadow-lg">
+                                    <p class="font-bold text-lg text-[#0d3b66]">${card.name}</p>
+                                    <p class="text-sm text-gray-500">${card.type}</p>
+                                    <p class="mt-2 text-gray-700">${card.description}</p>
+                                </div>
+                            </div>`;
+                        this.elements.drawnCards.appendChild(cardContainer);
+                        setTimeout(() => cardContainer.classList.add('flipped'), index * 500 + 100);
+                    });
+                },
+                async getReading() {
+                    const userQuestion = this.elements.userQuestion.value.trim();
+                    if (!userQuestion) {
+                        alert('Por favor, descreva o seu desafio primeiro.');
+                        return;
+                    }
+                    this.elements.readingSection.classList.remove('hidden');
+                    this.elements.loading.classList.remove('hidden');
+                    this.elements.readingResult.innerHTML = '';
+                    document.getElementById('actionButton').scrollIntoView({ behavior: 'smooth' });
+                    const cardNames = this.drawnCards.map(c => `${c.name} (${c.type})`).join(', ');
+                    const prompt = `Aja como um conselheiro sábio e experiente, um parceiro de estratégia que domina a Teoria Orgânica da Administração (TOA). Um líder partilhou o seguinte desafio: "${userQuestion}". Para o ajudar, ele retirou três post-its que revelaram os seguintes pontos de foco: ${cardNames}. A sua missão é interpretar esta combinação de forma humana e perspicaz, seguindo a estrutura da TOA:
+                    1.  **Post-it 1 (O Sintoma - O Quê?):** Qual é a dor visível? Descreva o problema que está na superfície, de forma empática.
+                    2.  **Post-it 2 (O Órgão Afetado - Onde?):** Onde está a verdadeira causa-raiz? Use a anatomia da TOA para apontar o "órgão" que está a sofrer e explique porquê.
+                    3.  **Post-it 3 (O Caminho da Cura - Como?):** Qual é a orientação? Dê um conselho estratégico claro e prático. Sugira quem deve fazer parte da "Junta Médica" para iniciar esta conversa.
+                    REGRA CRÍTICA: Sua linguagem deve ser centrada na analogia do corpo humano. Ao se referir a uma área da empresa, use PRIMEIRO a analogia e DEPOIS o nome do departamento entre parênteses. Por exemplo, em vez de dizer "um problema em Suprimentos", diga "um problema no **Sistema Digestivo (Suprimentos)**". Em vez de "a liderança da Administração precisa agir", diga "o **Cérebro (Administração)** precisa agir". Faça isso consistentemente em toda a resposta.
+                    Use uma linguagem que inspire à reflexão e à ação, sem ser robótica. Formate a resposta de forma clara, com um parágrafo para cada post-it e uma conclusão com um plano de ação recomendado.`;
+                    try {
+                        const apiKey = "";
+                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                        const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+                        if (!response.ok) throw new Error('Falha ao contactar o Oráculo.');
+                        const result = await response.json();
+                        const text = result.candidates[0].content.parts[0].text;
+                        this.elements.readingResult.innerHTML = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-[#0d3b66]">$1</strong>').replace(/\n/g, '<br><br>');
+                        this.elements.resultsActions.classList.remove('hidden');
+                    } catch (error) {
+                        this.elements.readingResult.innerHTML = `<p class="text-red-500 text-center">Ocorreu um erro ao consultar o Oráculo. Por favor, tente novamente. (${error.message})</p>`;
+                    } finally {
+                        this.elements.loading.classList.add('hidden');
+                    }
+                },
+                resetApp() {
+                    this.shuffleDeck();
+                    this.drawnCards = [];
+                    this.elements.drawnCards.innerHTML = '';
+                    this.elements.deck.classList.remove('hidden');
+                    this.elements.getReadingBtn.disabled = true;
+                    this.elements.readingSection.classList.add('hidden');
+                    this.elements.readingResult.innerHTML = '';
+                    this.elements.userQuestion.value = '';
+                    this.elements.resultsActions.classList.add('hidden');
+                    this.elements.copySuccessMsg.classList.add('hidden');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+                sendEmail(){
+                    const subject = encodeURIComponent("O seu Diagnóstico do Oráculo da Gestão");
+                    const bodyText = this.elements.readingResult.innerText;
+                    const body = encodeURIComponent(`Olá,\n\nObrigado por usar o Oráculo da Gestão.\n\nAqui está o seu diagnóstico para o desafio: "${this.elements.userQuestion.value}"\n\n---\n\n${bodyText}\n\n---\n\nPara aprofundar a análise, contacte-nos.\n\nAtenciosamente,\nA Equipa TOA`);
+                    window.location.href = `mailto:${userEmail}?subject=${subject}&body=${body}`;
+                },
+                copyResults() {
+                    const textToCopy = `Desafio: ${this.elements.userQuestion.value}\n\n---\n\n${this.elements.readingResult.innerText}`;
+                    navigator.clipboard.writeText(textToCopy).then(() => {
+                        this.elements.copySuccessMsg.classList.remove('hidden');
+                        setTimeout(() => this.elements.copySuccessMsg.classList.add('hidden'), 3000);
+                    }).catch(err => {
+                        alert("Erro ao copiar o texto.");
+                    });
+                }
+            };
+            
+            emailForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                userEmail = userEmailInput.value;
+                if(userEmail) {
+                    
+                    const form = document.createElement('form');
+                    form.target = "hidden_iframe";
+                    form.method = "POST";
+                    
+                    // --- INSTRUÇÃO IMPORTANTE ---
+                    // Siga o PASSO 1 do guia para obter o seu link do Google Forms.
+                    // 1. Substitua o URL abaixo pelo SEU URL que termina em "/formResponse".
+                    // 2. Substitua "entry.XXXXXXXXX" pelo SEU código de "entry" da pergunta de e-mail.
+                    form.action = "URL_DO_SEU_GOOGLE_FORM_TERMINADO_EM_formResponse"; // <-- COLE AQUI A PARTE 1 DO SEU LINK
+                    
+                    const emailField = document.createElement('input');
+                    emailField.type = 'hidden';
+                    emailField.name = "entry.XXXXXXXXX"; // <-- COLE AQUI A PARTE 2 DO SEU LINK (o código do "entry")
+                    emailField.value = userEmail;
+                    form.appendChild(emailField);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                    window.submitted = true;
+                    document.body.removeChild(form);
+                    
+                    emailModal.style.animation = "fadeOut 0.5s ease-out forwards";
+                    setTimeout(() => {
+                        emailModal.classList.add('hidden');
+                        appContent.classList.remove('hidden');
+                        app.init();
+                    }, 500);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+
